@@ -1,0 +1,16 @@
+{
+  "name": "Golf GPS",
+  "short_name": "Golf GPS",
+  "description": "Offline golf yardages, shot tracking and scorecard.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0e3b28",
+  "theme_color": "#0e3b28",
+  "icons": [
+    { "src": "./icons/icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

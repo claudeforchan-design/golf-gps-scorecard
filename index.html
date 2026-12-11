@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Golf GPS</title>
+<meta name="claude:search" content="An offline golf course GPS app: front, center and back yardages to the green from your phone's location, a rotated hole map you can tap, pinch and pan, a Mark Shot button that tracks each club's distance, a hole-by-hole scorecard, a walk-or-tap course builder, and JSON export. Loaded with the 9-hole Albany Golf Club; similar to Grassy, 18Birdies or Golfshot.">
+<meta name="theme-color" content="#0e3b28">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Golf GPS">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/icon-180.png">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body data-view="play">
+
+<div id="stage">
+  <div id="top">
+    <div id="playTop">
+      <header class="bar">
+        <button class="nav" id="prev" aria-label="Previous hole">‹</button>
+        <div class="title"><b id="hname">Hole 1</b><span id="hmeta">Loading…</span></div>
+        <button class="pill" id="pill" aria-label="Enter score for this hole">Score</button>
+        <button class="nav" id="next" aria-label="Next hole">›</button>
+      </header>
+      <section class="read" aria-live="polite">
+        <div class="side"><small>Front</small><span class="num" id="front">–</span></div>
+        <div class="ctr"><span class="num" id="center">–</span><small id="unit">yards to center</small></div>
+        <div class="side"><small>Back</small><span class="num" id="back">–</span></div>
+        <p class="tgt" id="tgt"></p>
+      </section>
+      <section class="strip" id="strip" hidden>
+        <div class="live"><small id="shotLbl">Shot 1</small><span class="num" id="shotYd">0</span><small id="shotUnit">yd so far</small></div>
+        <div class="chips" id="chips"></div>
+        <button class="ghost" id="undo">Undo</button>
+      </section>
+    </div>
+
+    <div id="buildTop" hidden>
+      <header class="bar">
+        <button class="nav" id="bprev" aria-label="Previous hole">‹</button>
+        <div class="title"><b id="bname">Hole 1</b><span id="bmeta">Mapping</span></div>
+        <button class="nav" id="bnext" aria-label="Next hole">›</button>
+      </header>
+      <div class="bstat" id="bstat"></div>
+      <p class="bnote" id="bnote"></p>
+    </div>
+  </div>
+
+  <div id="mapwrap">
+    <svg id="map" role="img" aria-label="Hole map"><g id="tiles"></g><g id="vec"></g></svg>
+    <div class="mapbtns">
+      <button class="fab" id="recenter" aria-label="Fit hole to screen" hidden>⤢</button>
+      <button class="fab" id="simTee" hidden>To tee</button>
+      <button class="fab" id="simWalk" hidden>Walk 10 yd</button>
+    </div>
+    <button class="tipbtn" id="tipBtn" aria-label="Show map tips" aria-expanded="false">i</button>
+    <p class="hint" id="hint" hidden></p>
+    <p class="attr" id="attr"></p>
+  </div>
+
+  <div id="act">
+    <div id="playAct">
+      <div class="status">
+        <button class="gps" id="gps"><span class="dot" id="gdot"></span><span id="gtxt">Waiting for GPS…</span></button>
+        <button class="ghost small" id="wake" aria-pressed="false">Screen on</button>
+      </div>
+      <div class="shotrow">
+        <button class="club" id="clubBtn" aria-haspopup="dialog"><span>Club</span><b id="clubVal">7i</b></button>
+        <button class="mark" id="mark">Add Shot</button>
+      </div>
+    </div>
+    <div id="buildAct" hidden>
+      <div class="bgrid">
+        <button data-cap="tee">Tee</button>
+        <button data-cap="front">Front</button>
+        <button data-cap="center">Center</button>
+        <button data-cap="back">Back</button>
+        <button data-cap="edge">+ Green edge</button>
+        <button data-cap="undoedge">Undo edge</button>
+      </div>
+      <div class="brow">
+        <div class="stepper"><button data-bpar="-1" aria-label="Par down">−</button><span id="bpar">Par –</span><button data-bpar="1" aria-label="Par up">+</button></div>
+        <button class="ghost" id="addHole">Add hole</button>
+        <button class="primary" id="bdone">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="page">
+  <section id="card" class="sheet-page"></section>
+  <section id="setup" class="sheet-page">
+    <h1>Setup</h1>
+    <div class="group">
+      <h2>Course</h2>
+      <select id="courseSel" aria-label="Active course"></select>
+      <div class="btns">
+        <button id="editCourse">Edit this course</button>
+        <button id="newCourseBtn">Map a new course</button>
+        <label class="btn">Import GeoJSON<input id="file" type="file" accept=".geojson,.json,application/geo+json,application/json" hidden></label>
+        <button id="delCourse" class="danger">Delete course</button>
+      </div>
+      <form id="newCourse" class="inline" hidden>
+        <input id="newName" type="text" placeholder="Course name" autocomplete="off" required>
+        <button class="primary" type="submit">Create</button>
+      </form>
+      <p class="note" id="courseInfo"></p>
+    </div>
+    <div class="group">
+      <h2>GPS</h2>
+      <div class="btns">
+        <button id="simBtn" aria-pressed="false">Mock GPS: off</button>
+        <button id="autoBtn" aria-pressed="true">Auto-advance: on</button>
+        <button id="unitBtn">Units: yards</button>
+      </div>
+      <p class="note">Mock GPS lets you tap the map to place yourself and walk a hole from the couch. Auto-advance switches holes when you walk onto the next tee.</p>
+    </div>
+    <div class="group">
+      <h2>Map and offline</h2>
+      <div class="btns">
+        <button id="satBtn" aria-pressed="false">Satellite: off</button>
+        <button id="cacheBtn">Download imagery for this course</button>
+      </div>
+      <p class="note" id="cacheInfo">The hole maps and yardages work offline without imagery. Satellite tiles are Esri World Imagery; they need a signal unless downloaded here first.</p>
+    </div>
+    <div class="group">
+      <h2>Data</h2>
+      <div class="btns">
+        <button id="exportBtn" class="primary">Export JSON</button>
+        <button id="copyBtn">Copy JSON</button>
+      </div>
+      <p class="note" id="dataInfo"></p>
+    </div>
+    <p class="fine">Course data © OpenStreetMap contributors (ODbL). Imagery © Esri, Maxar, Earthstar Geographics.</p>
+  </section>
+</div>
+
+<nav class="tabs" aria-label="Sections">
+  <button data-tab="play" aria-current="page">Play</button>
+  <button data-tab="card">Scorecard</button>
+  <button data-tab="setup">Setup</button>
+</nav>
+
+<dialog id="sheet" aria-labelledby="sheetTitle">
+  <div class="sheet-in">
+    <h2 id="sheetTitle" tabindex="-1" autofocus>Hole 1</h2>
+    <p class="sheet-sub" id="sheetSub"></p>
+    <div class="srow"><span>Par</span><div class="stepper"><button data-step="par" data-d="-1" aria-label="Par down">−</button><b id="sPar">–</b><button data-step="par" data-d="1" aria-label="Par up">+</button></div></div>
+    <div class="srow"><span>Strokes</span><div class="stepper"><button data-step="strokes" data-d="-1" aria-label="Strokes down">−</button><b id="sStr">0</b><button data-step="strokes" data-d="1" aria-label="Strokes up">+</button></div></div>
+    <div class="srow"><span>Putts</span><div class="stepper"><button data-step="putts" data-d="-1" aria-label="Putts down">−</button><b id="sPut">0</b><button data-step="putts" data-d="1" aria-label="Putts up">+</button></div></div>
+    <div class="shotlist" id="sheetShots"></div>
+    <div class="sheet-foot"><p class="note" id="sheetNote"></p><div class="sarrows"><button id="sPrev" aria-label="Previous hole">‹</button><button id="sNext" aria-label="Next hole">›</button></div></div>
+  </div>
+</dialog>
+
+<dialog id="clubs" aria-label="Choose club">
+  <div class="sheet-in"><h2 tabindex="-1" autofocus>Club</h2><div class="clubgrid" id="clubGrid"></div></div>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>
